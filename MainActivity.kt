@@ -96,7 +96,7 @@ class MainActivity : Activity() {
         textSize = 18f
         inputType = android.text.InputType.TYPE_CLASS_NUMBER
         filters = arrayOf(InputFilter.LengthFilter(12))
-        singleLine = true
+        setSingleLine(true)
         setPadding(dp(14), dp(12), dp(14), dp(12))
         setBackgroundColor(Color.WHITE)
     }
