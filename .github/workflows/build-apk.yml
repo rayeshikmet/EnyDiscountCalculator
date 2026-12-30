@@ -32,6 +32,7 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      
       - name: Generate App Icons from LAWEN.jpg
         run: |
           python -m pip install Pillow
@@ -42,7 +43,7 @@ jobs:
 
           source = Image.open("LAWEN.jpg").convert("RGBA")
 
-          # Generate standard launcher icons
+          # Standard launcher icons
           sizes = {
               "mdpi": 48,
               "hdpi": 72,
@@ -62,33 +63,55 @@ jobs:
               )
 
               canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-
               x = (size - icon.width) // 2
               y = (size - icon.height) // 2
-
               canvas.alpha_composite(icon, (x, y))
               canvas.save(folder / "ic_launcher.png")
 
-          # Generate adaptive icon foreground
+          # Adaptive icon foreground
           folder = Path("app/src/main/res/drawable-nodpi")
           folder.mkdir(parents=True, exist_ok=True)
 
-          size = 432
           icon = ImageOps.contain(
               source,
               (340, 340),
               method=Image.Resampling.LANCZOS
           )
 
-          canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-
-          x = (size - icon.width) // 2
-          y = (size - icon.height) // 2
-
+          canvas = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+          x = (432 - icon.width) // 2
+          y = (432 - icon.height) // 2
           canvas.alpha_composite(icon, (x, y))
           canvas.save(folder / "ic_launcher_foreground.png")
 
-          print("App icons generated successfully.")
+          # Create adaptive icon XML automatically
+          folder = Path("app/src/main/res/mipmap-anydpi-v26")
+          folder.mkdir(parents=True, exist_ok=True)
+
+          (folder / "ic_launcher.xml").write_text(
+              '''<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          ''',
+              encoding="utf-8"
+          )
+
+          # Create background color resource automatically
+          folder = Path("app/src/main/res/values")
+          folder.mkdir(parents=True, exist_ok=True)
+
+          (folder / "ic_launcher_background.xml").write_text(
+              '''<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#F6F8FC</color>
+          </resources>
+          ''',
+              encoding="utf-8"
+          )
+
+          print("All launcher icon resources generated successfully.")
           PY
 
       - name: Build APK
