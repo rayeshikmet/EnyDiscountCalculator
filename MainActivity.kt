@@ -20,7 +20,8 @@ class MainActivity : Activity() {
     private lateinit var priceInput: EditText
     private lateinit var discountInput: EditText
     private lateinit var resultText: TextView
-
+    private lateinit var amountWordsText: TextView
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -68,6 +69,15 @@ class MainActivity : Activity() {
         page.addView(discountInput, fieldParams())
         addLabel(page, "Price after discount")
         page.addView(resultText, fieldParams())
+        amountWordsText = TextView(this).apply {
+    text = ""
+    textSize = 18f
+    setTextColor(navy)
+    gravity = Gravity.CENTER
+    typeface = Typeface.DEFAULT_BOLD
+    setPadding(dp(12), dp(4), dp(12), dp(18))
+}
+page.addView(amountWordsText, fieldParams())
 
         val spacer = TextView(this).apply { text = ""; layoutParams = LinearLayout.LayoutParams(1, dp(24)) }
         page.addView(spacer)
@@ -116,15 +126,118 @@ class MainActivity : Activity() {
     }
 
     private fun calculate() {
-        val price = priceInput.text.toString().toLongOrNull()
-        val discount = discountInput.text.toString().toIntOrNull()
-        if (price == null || discount == null || discount !in 0..100) {
-            resultText.text = "—"
-            return
-        }
-        val finalPrice = (price * (100 - discount) / 100.0).roundToLong()
-        resultText.text = String.format(Locale.US, "%,d", finalPrice)
+    val price = priceInput.text.toString().toLongOrNull()
+    val discount = discountInput.text.toString().toIntOrNull()
+
+    if (price == null || discount == null || discount !in 0..100) {
+        resultText.text = "—"
+        amountWordsText.text = ""
+        return
     }
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    val finalPrice = (price * (100 - discount) / 100.0).roundToLong()
+
+    resultText.text = String.format(
+        Locale.US,
+        "%,d",
+        finalPrice
+    ).replace(',', '.')
+
+    amountWordsText.text = numberToArabicWords(finalPrice)
+}    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+private fun numberToArabicWords(number: Long): String {
+    if (number == 0L) return "صفر"
+    if (number < 0L) return "سالب " + numberToArabicWords(-number)
+
+    val units = listOf(
+        "", "ألف", "مليون", "مليار"
+    )
+
+    val pluralUnits = listOf(
+        "", "آلاف", "ملايين", "مليارات"
+    )
+
+    val dualUnits = listOf(
+        "", "ألفان", "مليونان", "ملياران"
+    )
+
+    var remaining = number
+    var groupIndex = 0
+    val parts = mutableListOf<String>()
+
+    while (remaining > 0) {
+        val group = (remaining % 1000).toInt()
+
+        if (group > 0) {
+            val words = groupToArabic(group)
+
+            val groupWords = when {
+                groupIndex == 0 -> words
+                group == 1 -> units[groupIndex]
+                group == 2 -> dualUnits[groupIndex]
+                group in 3..10 ->
+                    "$words ${pluralUnits[groupIndex]}"
+                else ->
+                    "$words ${units[groupIndex]}ًا"
+            }
+
+            parts.add(0, groupWords)
+        }
+
+        remaining /= 1000
+        groupIndex++
+    }
+
+    return parts.joinToString(" و")
+}
+
+private fun groupToArabic(number: Int): String {
+    val ones = arrayOf(
+        "", "واحد", "اثنان", "ثلاثة", "أربعة",
+        "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"
+    )
+
+    val teens = arrayOf(
+        "عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر",
+        "أربعة عشر", "خمسة عشر", "ستة عشر",
+        "سبعة عشر", "ثمانية عشر", "تسعة عشر"
+    )
+
+    val tens = arrayOf(
+        "", "", "عشرون", "ثلاثون", "أربعون",
+        "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"
+    )
+
+    val hundreds = arrayOf(
+        "", "مائة", "مائتان", "ثلاثمائة", "أربعمائة",
+        "خمسمائة", "ستمائة", "سبعمائة",
+        "ثمانمائة", "تسعمائة"
+    )
+
+    val parts = mutableListOf<String>()
+
+    val h = number / 100
+    val r = number % 100
+
+    if (h > 0) {
+        parts.add(hundreds[h])
+    }
+
+    if (r in 1..9) {
+        parts.add(ones[r])
+    } else if (r in 10..19) {
+        parts.add(teens[r - 10])
+    } else if (r >= 20) {
+        val unit = r % 10
+        val ten = r / 10
+
+        if (unit > 0) {
+            parts.add(ones[unit])
+        }
+
+        parts.add(tens[ten])
+    }
+
+    return parts.joinToString(" و")
+}
 }
